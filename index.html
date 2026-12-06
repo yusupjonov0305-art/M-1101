@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1020">
+<title>Mdiar Editor v2.0</title>
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #080d1b;
+    --panel: #0c1526;
+    --line: rgba(148,163,184,.18);
+    --text: #e7efff;
+    --muted: #91a2c2;
+    --cyan: #42d9ff;
+    --purple: #9b7bff;
+    --green: #31d69a;
+    --red: #ff737d;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; }
+body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--text);
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    background:
+        radial-gradient(ellipse at 12% 0%, #172451 0, transparent 38%),
+        radial-gradient(ellipse at 90% 8%, #29164e 0, transparent 32%),
+        var(--bg);
+}
+header {
+    min-height: 66px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 22px;
+    border-bottom: 1px solid var(--line);
+    background: #090f1eeb;
+    backdrop-filter: blur(18px);
+    z-index: 2;
+}
+.brand, .actions, .left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.left { min-width: 0; flex-wrap: wrap; }
+.brand { flex: none; }
+.brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color: #07101e;
+    font-weight: 900;
+    font-size: 16px;
+    box-shadow: 0 0 24px #42d9ff55;
+}
+.brand-name {
+    font-weight: 800;
+    letter-spacing: .4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+.v2-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: linear-gradient(135deg,#6d28d9,#4f46e5);
+    color: #fff;
+    font-weight: 700;
+}
+.brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+.pill {
+    font-size: 11px;
+    color: #9deaff;
+    border: 1px solid #42d9ff55;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #42d9ff12;
+    white-space: nowrap;
+}
+input, button, textarea { font: inherit; }
+.title-input, .slug-wrap {
+    background: #0b1324;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+}
+.title-input {
+    width: 170px;
+    color: var(--text);
+    padding: 9px 11px;
+    outline: none;
+}
+.slug-wrap {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+}
+.slug-prefix {
+    padding: 9px 4px 9px 11px;
+    color: var(--muted);
+    font: 13px ui-monospace,Consolas,monospace;
+    user-select: none;
+}
+.slug-input {
+    width: 145px;
+    background: transparent;
+    border: none;
+    color: #9deaff;
+    padding: 9px 11px 9px 2px;
+    font: 13px ui-monospace,Consolas,monospace;
+    outline: none;
+}
+.title-input:focus,
+.slug-wrap:focus-within,
+.share-link:focus,
+.ai-input:focus {
+    border-color: var(--cyan);
+}
+button {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 9px 14px;
+    color: var(--text);
+    background: #17223a;
+    cursor: pointer;
+    font-weight: 650;
+    transition: .18s;
+}
+button:hover {
+    transform: translateY(-1px);
+    border-color: #42d9ff88;
+}
+button:disabled {
+    opacity: .55;
+    cursor: wait;
+    transform: none;
+}
+.btn-save {
+    background: linear-gradient(120deg,#26345a,#34265c);
+}
+.btn-run {
+    background: linear-gradient(120deg,#087f91,#2564a8);
+    border-color: #42d9ff66;
+}
+.btn-ai {
+    background: linear-gradient(120deg,#5b3cc4,#8b5cf6);
+    border-color: #9b7bff66;
+    padding: 8px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+.btn-fix {
+    margin-top: 10px;
+    background: linear-gradient(120deg,#7c2d12,#b91c1c);
+    border-color: #ff737d66;
+    font-size: 12px;
+    padding: 7px 12px;
+}
+.share-bar {
+    display: none;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 22px;
+    border-bottom: 1px solid var(--line);
+    background: #0c1729;
+}
+.share-bar.active { display: flex; }
+.share-status {
+    color: var(--green);
+    font-size: 13px;
+    white-space: nowrap;
+}
+.share-link {
+    min-width: 0;
+    flex: 1;
+    background: #080f1d;
+    color: #9deaff;
+    border: 1px solid var(--line);
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+.workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+.editor-pane, .output-pane {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.editor-pane {
+    width: 54%;
+    border-right: 1px solid var(--line);
+}
+.output-pane {
+    width: 46%;
+    background: #080e1bc2;
+}
+.pane-head {
+    min-height: 42px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: #111b30cc;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+.ai-bar {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: #0c1526;
+    border-bottom: 1px solid var(--line);
+}
+.ai-input {
+    flex: 1;
+    min-width: 0;
+    background: #080f1d;
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+}
+.ai-indicator {
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+.ai-indicator.ready { color: var(--green); }
+.ai-indicator.offline { color: var(--red); }
+#editor {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}
+.sql-fallback {
+    width: 100%;
+    height: 100%;
+    resize: none;
+    border: 0;
+    outline: 0;
+    padding: 18px;
+    color: #dbeafe;
+    background: #080d1b;
+    font: 14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;
+    tab-size: 4;
+}
+#outputContent {
+    padding: 18px;
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
+}
+.hint {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+.error, .success {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font: 13px/1.55 ui-monospace,Consolas,monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.error {
+    color: #ff9ba2;
+    background: #ff737d12;
+    border: 1px solid #ff737d44;
+}
+.success {
+    color: #70efbd;
+    background: #31d69a12;
+    border: 1px solid #31d69a44;
+}
+.table-wrapper {
+    overflow: auto;
+    margin: 12px 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: #0d1729;
+}
+th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    white-space: pre-wrap;
+}
+th {
+    background: #172641;
+    color: #6fe2ff;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+}
+tr:nth-child(even) td { background: #ffffff05; }
+.meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 10px 0;
+}
+.sql-preview {
+    margin: 10px 0;
+    padding: 12px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #080f1d;
+    color: #bfeeff;
+    font: 12px/1.6 ui-monospace,Consolas,monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+    header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .actions { width: 100%; }
+    .actions button { flex: 1; }
+    .workspace { min-height: 0; }
+}
+@media (max-width: 760px) {
+    body {
+        overflow: auto;
+        min-height: 100%;
+        height: 100dvh;
+    }
+    header { padding: 10px 12px; }
+    .brand-sub, .pill { display: none; }
+    .left { width: 100%; gap: 8px; }
+    .brand { margin-right: auto; }
+    .title-input { width: 125px; }
+    .slug-input { width: 105px; }
+    .workspace {
+        flex-direction: column;
+        overflow: auto;
+    }
+    .editor-pane, .output-pane {
+        width: 100%;
+        height: 50%;
+        min-height: 300px;
+        flex: none;
+        border-right: 0;
+    }
+    .editor-pane { border-bottom: 1px solid var(--line); }
+    .share-bar {
+        padding: 8px 12px;
+        flex-wrap: wrap;
+    }
+    .share-status { width: 100%; }
+    .ai-indicator { display: none; }
+    #outputContent { min-height: 250px; }
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+</head>
+
+<body>
+<header>
+    <div class="left">
+        <div class="brand">
+            <div class="brand-mark">M</div>
+            <div>
+                <div class="brand-name">Mdiar Editor <span class="v2-badge">v2.0</span></div>
+                <div class="brand-sub">AI SQL Cloud Workspace</div>
+            </div>
+        </div>
+
+        <span class="pill">MYSQL / TiDB</span>
+
+        <input
+            id="projectName"
+            class="title-input"
+            value="Mening loyiham"
+            maxlength="120"
+            placeholder="Loyiha nomi"
+            aria-label="Loyiha nomi"
+        >
+
+        <div class="slug-wrap" title="Ulashish linki nomi (/p/link-nomi)">
+            <span class="slug-prefix">/p/</span>
+            <input
+                id="projectSlug"
+                class="slug-input"
+                value="mening-loyiham"
+                maxlength="80"
+                placeholder="link-nomi"
+                aria-label="Link nomi"
+            >
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="btn-save" id="saveBtn" type="button">
+            Saqlash va link ↗
+        </button>
+        <button class="btn-run" id="runBtn" type="button">
+            ▶ Run
+        </button>
+    </div>
+</header>
+
+<div class="share-bar" id="shareBar">
+    <span class="share-status" id="shareStatus">✓ Loyiha saqlandi</span>
+    <input class="share-link" id="shareUrlInput" readonly aria-label="Ulashish havolasi">
+    <button id="copyBtn" type="button">Nusxalash</button>
+</div>
+
+<main class="workspace">
+    <section class="editor-pane">
+        <div class="pane-head">
+            <span>⌘ Mdiar SQL Editor</span>
+            <span>CTRL + ENTER</span>
+        </div>
+
+        <div class="ai-bar">
+            <input
+                id="aiPromptInput"
+                class="ai-input"
+                type="text"
+                maxlength="8000"
+                placeholder="✨ Mdiar AI: SQL topshirig'ini yozing (masalan: Talabalar jadvalini yarat)..."
+            >
+            <span id="aiStatus" class="ai-indicator">AI tekshirilmoqda...</span>
+            <button class="btn-ai" id="aiGenerateBtn" type="button">
+                ✨ AI SQL
+            </button>
+        </div>
+
+        <div id="editor" aria-label="SQL kod muharriri"></div>
+    </section>
+
+    <section class="output-pane">
+        <div class="pane-head">
+            <span>Query Output</span>
+            <span id="execMeta">Tayyor</span>
+        </div>
+
+        <div id="outputContent">
+            <div class="hint">
+                <b>Mdiar Editor v2.0</b> ishga tayyor.
+                SQL kodingizni yozib <b>Run</b> tugmasini bosing
+                yoki yuqoridagi <b>✨ AI SQL</b> orqali so'rov yarating.
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+(() => {
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    const output = $("outputContent");
+    const editorHost = $("editor");
+
+    const DEFAULT_SQL = `-- Mdiar Editor v2.0
+-- SQL kodingizni shu yerga yozing
+
+SELECT 1 AS salom;
+`;
+
+    let monacoEditor = null;
+    let fallbackEditor = null;
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[char]));
+    }
+
+    function getSQL() {
+        return monacoEditor
+            ? monacoEditor.getValue()
+            : (fallbackEditor ? fallbackEditor.value : "");
+    }
+
+    function setSQL(value) {
+        if (monacoEditor) {
+            monacoEditor.setValue(value || "");
+        } else if (fallbackEditor) {
+            fallbackEditor.value = value || "";
+        }
+    }
+
+    function initFallback() {
+        fallbackEditor = document.createElement("textarea");
+        fallbackEditor.className = "sql-fallback";
+        fallbackEditor.spellcheck = false;
+        fallbackEditor.autocapitalize = "off";
+        fallbackEditor.autocomplete = "off";
+        fallbackEditor.setAttribute("aria-label", "SQL kod muharriri");
+        fallbackEditor.value = DEFAULT_SQL;
+        editorHost.replaceChildren(fallbackEditor);
+    }
+
+    function initEditor() {
+        initFallback();
+
+        if (!window.require || !window.monaco) {
+            return;
+        }
+
+        try {
+            window.require.config({
+                paths: {
+                    vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs"
+                }
+            });
+
+            window.require(["vs/editor/editor.main"], () => {
+                const initialValue = fallbackEditor
+                    ? fallbackEditor.value
+                    : DEFAULT_SQL;
+
+                editorHost.replaceChildren();
+
+                monacoEditor = window.monaco.editor.create(editorHost, {
+                    value: initialValue,
+                    language: "sql",
+                    theme: "vs-dark",
+                    automaticLayout: true,
+                    minimap: { enabled: false },
+                    fontSize: 14,
+                    tabSize: 4,
+                    scrollBeyondLastLine: false,
+                    wordWrap: "on",
+                    padding: { top: 14, bottom: 14 },
+                    suggestOnTriggerCharacters: true
+                });
+
+                monacoEditor.addCommand(
+                    window.monaco.KeyMod.CtrlCmd |
+                    window.monaco.KeyCode.Enter,
+                    runSQL
+                );
+            }, () => initFallback());
+
+        } catch (error) {
+            console.warn(
+                "Monaco yuklanmadi, oddiy SQL muharriri ishlatiladi:",
+                error
+            );
+        }
+    }
+
+    async function apiRequest(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail ||
+                data.message ||
+                `Server xatosi (${response.status})`
+            );
+        }
+
+        return data;
+    }
+
+    function setOutput(html) {
+        output.innerHTML = html;
+    }
+
+    function showError(message, withFix = false) {
+        setOutput(
+            `<div class="error">${escapeHTML(message)}</div>` +
+            (
+                withFix
+                    ? '<button class="btn-fix" id="fixSqlBtn" type="button">✨ AI bilan xatoni tuzatish</button>'
+                    : ""
+            )
+        );
+
+        if (withFix) {
+            $("fixSqlBtn").addEventListener(
+                "click",
+                () => fixSQL(message)
+            );
+        }
+    }
+
+    function setBusy(button, busy, busyText, normalText) {
+        button.disabled = busy;
+        button.textContent = busy ? busyText : normalText;
+    }
+
+    async function checkAIStatus() {
+        const indicator = $("aiStatus");
+
+        try {
+            const data = await apiRequest("/api/health");
+
+            if (data.ai_ready) {
+                indicator.textContent = `AI: ${data.ai_model || "ulangan"}`;
+                indicator.className = "ai-indicator ready";
+            } else {
+                indicator.textContent = "AI API kaliti yo'q";
+                indicator.className = "ai-indicator offline";
+            }
+
+        } catch (_) {
+            indicator.textContent = "API bilan aloqa yo'q";
+            indicator.className = "ai-indicator offline";
+        }
+    }
+
+    async function generateSQL() {
+        const prompt = $("aiPromptInput").value.trim();
+
+        if (!prompt) {
+            showError("Avval AI uchun SQL topshirig'ini yozing.");
+            $("aiPromptInput").focus();
+            return;
+        }
+
+        const button = $("aiGenerateBtn");
+
+        setBusy(
+            button,
+            true,
+            "AI ishlayapti...",
+            "✨ AI SQL"
+        );
+
+        $("execMeta").textContent = "AI SQL yaratmoqda";
+
+        try {
+            const data = await apiRequest("/ai-sql", {
+                method: "POST",
+                body: JSON.stringify({
+                    prompt,
+                    current_sql: getSQL(),
+                    error_msg: ""
+                })
+            });
+
+            if (data.status !== "success" || !data.sql) {
+                throw new Error(data.message || "AI SQL yaratolmadi.");
+            }
+
+            setSQL(data.sql);
+
+            setOutput(
+                `<div class="success">✓ AI SQL tayyor. Kod muharrirga joylandi. Tekshirib, Run tugmasini bosing.</div>` +
+                `<div class="meta">Model: ${escapeHTML(data.model || "Gemini")}</div>` +
+                `<pre class="sql-preview">${escapeHTML(data.sql)}</pre>`
+            );
+
+            $("execMeta").textContent = "AI tayyor";
+
+        } catch (error) {
+            showError(error.message || "AI bilan bog'lanishda xatolik.");
+            $("execMeta").textContent = "AI xatosi";
+
+        } finally {
+            setBusy(
+                button,
+                false,
+                "AI ishlayapti...",
+                "✨ AI SQL"
+            );
+        }
+    }
+
+    async function fixSQL(errorMessage) {
+        const button = $("fixSqlBtn");
+
+        if (button) {
+            setBusy(
+                button,
+                true,
+                "Tuzatilmoqda...",
+                "✨ AI bilan xatoni tuzatish"
+            );
+        }
+
+        $("execMeta").textContent = "AI tuzatmoqda";
+
+        try {
+            const data = await apiRequest("/ai-sql", {
+                method: "POST",
+                body: JSON.stringify({
+                    prompt: "",
+                    current_sql: getSQL(),
+                    error_msg: errorMessage
+                })
+            });
+
+            if (data.status !== "success" || !data.sql) {
+                throw new Error(data.message || "AI xatoni tuzatolmadi.");
+            }
+
+            setSQL(data.sql);
+
+            setOutput(
+                `<div class="success">✓ AI xatoni tuzatdi. Yangilangan SQL kod muharrirga joylandi. Endi Run tugmasini bosing.</div>` +
+                `<pre class="sql-preview">${escapeHTML(data.sql)}</pre>`
+            );
+
+            $("execMeta").textContent = "AI tuzatdi";
+
+        } catch (error) {
+            showError(error.message || "AI tuzatishida xatolik.");
+            $("execMeta").textContent = "AI xatosi";
+        }
+    }
+
+    function renderTables(tables) {
+        if (!Array.isArray(tables) || tables.length === 0) {
+            return "";
+        }
+
+        return tables.map((table) => {
+            const columns = Array.isArray(table.columns)
+                ? table.columns
+                : [];
+
+            const rows = Array.isArray(table.rows)
+                ? table.rows
+                : [];
+
+            const head = columns.map((column) =>
+                `<th>${escapeHTML(column)}</th>`
+            ).join("");
+
+            const body = rows.map((row) => {
+                return `<tr>${
+                    columns.map((column) => {
+                        const value =
+                            row && Object.prototype.hasOwnProperty.call(row, column)
+                                ? row[column]
+                                : "";
+
+                        return `<td>${escapeHTML(
+                            value === null
+                                ? "NULL"
+                                : (
+                                    typeof value === "object"
+                                        ? JSON.stringify(value)
+                                        : value
+                                )
+                        )}</td>`;
+                    }).join("")
+                }</tr>`;
+            }).join("");
+
+            return (
+                `<div class="table-wrapper">` +
+                `<table>` +
+                `<thead><tr>${head}</tr></thead>` +
+                `<tbody>${body || `<tr><td colspan="${Math.max(columns.length, 1)}">Natija yo'q</td></tr>`}</tbody>` +
+                `</table>` +
+                `</div>` +
+                `<div class="meta">${rows.length} ta qator ko'rsatildi${rows.length >= 500 ? " (limit)" : ""}</div>`
+            );
+
+        }).join("");
+    }
+
+    async function runSQL() {
+        const query = getSQL().trim();
+
+        if (!query) {
+            showError("SQL kodini kiriting.");
+            return;
+        }
+
+        const button = $("runBtn");
+
+        setBusy(
+            button,
+            true,
+            "Bajarilmoqda...",
+            "▶ Run"
+        );
+
+        $("execMeta").textContent = "Bajarilmoqda";
+
+        setOutput(
+            '<div class="hint">SQL so\'rovi bazaga yuborildi...</div>'
+        );
+
+        try {
+            const data = await apiRequest("/run", {
+                method: "POST",
+                body: JSON.stringify({ query })
+            });
+
+            if (data.status !== "success") {
+                showError(data.message || "SQL bajarilmadi.", true);
+                $("execMeta").textContent = "SQL xatosi";
+                return;
+            }
+
+            const tablesHTML = renderTables(data.tables);
+
+            const meta =
+                `<div class="meta">⏱ ${escapeHTML(data.time_ms ?? 0)} ms · ` +
+                `O'zgargan qatorlar: ${escapeHTML(data.affected_rows ?? 0)}</div>`;
+
+            setOutput(
+                `<div class="success">✓ SQL so'rovi muvaffaqiyatli bajarildi.</div>` +
+                meta +
+                (
+                    tablesHTML ||
+                    '<div class="hint">So\'rov bajarildi. Ko\'rsatish uchun jadval natijasi qaytmadi.</div>'
+                )
+            );
+
+            $("execMeta").textContent = "Muvaffaqiyatli";
+
+        } catch (error) {
+            showError(error.message || "Server bilan aloqa xatosi.", true);
+            $("execMeta").textContent = "Server xatosi";
+
+        } finally {
+            setBusy(
+                button,
+                false,
+                "Bajarilmoqda...",
+                "▶ Run"
+            );
+        }
+    }
+
+    async function saveProject() {
+        const name = $("projectName").value.trim();
+        const slug = $("projectSlug").value.trim();
+
+        if (!name) {
+            showError("Loyiha nomini kiriting.");
+            $("projectName").focus();
+            return;
+        }
+
+        const button = $("saveBtn");
+
+        setBusy(
+            button,
+            true,
+            "Saqlanmoqda...",
+            "Saqlash va link ↗"
+        );
+
+        try {
+            const data = await apiRequest("/save", {
+                method: "POST",
+                body: JSON.stringify({
+                    name,
+                    slug,
+                    query: getSQL()
+                })
+            });
+
+            if (data.status !== "success") {
+                throw new Error(data.message || "Loyiha saqlanmadi.");
+            }
+
+            $("projectSlug").value = data.slug;
+
+            const url = `${window.location.origin}${data.url}`;
+
+            $("shareUrlInput").value = url;
+            $("shareStatus").textContent = `✓ ${data.name} saqlandi`;
+            $("shareBar").classList.add("active");
+            $("execMeta").textContent = "Loyiha saqlandi";
+
+        } catch (error) {
+            showError(error.message || "Loyihani saqlashda xatolik.");
+
+        } finally {
+            setBusy(
+                button,
+                false,
+                "Saqlanmoqda...",
+                "Saqlash va link ↗"
+            );
+        }
+    }
+
+    async function copyShareLink() {
+        const link = $("shareUrlInput").value;
+
+        if (!link) return;
+
+        try {
+            await navigator.clipboard.writeText(link);
+            $("copyBtn").textContent = "Nusxalandi ✓";
+
+            setTimeout(() => {
+                $("copyBtn").textContent = "Nusxalash";
+            }, 1800);
+
+        } catch (_) {
+            $("shareUrlInput").select();
+            document.execCommand("copy");
+            $("copyBtn").textContent = "Nusxalandi ✓";
+        }
+    }
+
+    async function loadProjectFromURL() {
+        const match = window.location.pathname.match(/^\/p\/([^/]+)\/?$/);
+
+        if (!match) return;
+
+        const slug = decodeURIComponent(match[1]);
+
+        try {
+            const data = await apiRequest(
+                `/api/projects/${encodeURIComponent(slug)}`
+            );
+
+            $("projectName").value = data.name || "Mening loyiham";
+            $("projectSlug").value = data.slug || slug;
+
+            setSQL(data.query || "");
+
+            $("shareUrlInput").value = window.location.href;
+            $("shareStatus").textContent = `✓ ${data.name} ochildi`;
+            $("shareBar").classList.add("active");
+            $("execMeta").textContent = "Loyiha yuklandi";
+
+        } catch (error) {
+            showError(error.message || "Loyihani yuklab bo'lmadi.");
+            $("execMeta").textContent = "Loyiha topilmadi";
+        }
+    }
+
+    $("aiGenerateBtn").addEventListener("click", generateSQL);
+
+    $("aiPromptInput").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            generateSQL();
+        }
+    });
+
+    $("runBtn").addEventListener("click", runSQL);
+    $("saveBtn").addEventListener("click", saveProject);
+    $("copyBtn").addEventListener("click", copyShareLink);
+
+    $("projectName").addEventListener("input", () => {
+        if (!$("projectSlug").dataset.manual) {
+            $("projectSlug").value = $("projectName").value
+                .toLowerCase()
+                .replace(/[oʻ‘’']/g, "o")
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-|-$/g, "");
+        }
+    });
+
+    $("projectSlug").addEventListener("input", () => {
+        $("projectSlug").dataset.manual = "1";
+    });
+
+    initEditor();
+    checkAIStatus();
+
+    setTimeout(loadProjectFromURL, 700);
+
+})();
+</script>
+</body>
+</html>
